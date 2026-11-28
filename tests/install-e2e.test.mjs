@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { AppServer } from "../tools/install/codex.mjs";
 import { HOME_REPO, PLUGIN_ID, resolveCli } from "../tools/install/common.mjs";
 import { hookDigest } from "../tools/plugin.mjs";
+import { t3Env } from "./session-hook-hosts.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const version = JSON.parse(readFileSync(join(repoRoot, "plugins/pstack/.claude-plugin/plugin.json"), "utf8")).version;
@@ -36,7 +37,10 @@ const SHEET = "# budget: large (xhigh)\nbug-fix: inherit-parent\nsession hook: o
 let root;
 let home;
 const saved = {};
-const ISOLATED = ["HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "KIRO_HOME", "T3CODE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "GIT_CONFIG_GLOBAL"];
+// The hook routes only in a session T3 started, which these variables mark, so
+// a run inside T3 must not leak them into the CLIs.
+const T3_MARKERS = ["T3CODE_THREAD_ID", "T3_ACP_MCP_ENDPOINT", "CLAUDE_CODE_ENTRYPOINT", "CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "GEMINI_HOME"];
+const ISOLATED = ["HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "KIRO_HOME", "T3CODE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "GIT_CONFIG_GLOBAL", ...T3_MARKERS];
 
 function sh(bin, args, env = {}) {
   const r = spawnSync(bin, args, { cwd: root, env: { ...process.env, ...env }, encoding: "utf8" });
@@ -77,9 +81,17 @@ async function until(done, ms) {
 }
 
 // A T3-shaped Codex session: thread/start, then one turn. SessionStart runs
-// at the first turn, before the model call.
-async function probe(codexHome) {
-  const server = await AppServer.start({ dir: codexHome, bin: "codex" });
+// at the first turn, before the model call. The app server inherits this
+// process's environment, so T3's marker is set only while it starts; `t3`
+// false starts it as a plain terminal would.
+async function probe(codexHome, { t3 = true } = {}) {
+  if (t3) Object.assign(process.env, t3Env.codex);
+  let server;
+  try {
+    server = await AppServer.start({ dir: codexHome, bin: "codex" });
+  } finally {
+    for (const name of Object.keys(t3Env.codex)) delete process.env[name];
+  }
   try {
     const { thread } = await server.request("thread/start", { cwd: root, approvalPolicy: "never", sandbox: "read-only" });
     await server.request("turn/start", { threadId: thread.id, input: [{ type: "text", text: "ping" }] });
@@ -118,6 +130,28 @@ function snapshot() {
   };
   walk(home);
   return out;
+}
+
+// A Claude Code session in the pool home, whose model call fails, and the
+// SessionStart hook_response it streamed. `env` is what T3 or another app sets.
+function claudeSessionStart(env) {
+  const claude = spawnSync("claude", ["-p", "ping", "--output-format", "stream-json", "--verbose"], {
+    cwd: root,
+    env: {
+      ...process.env,
+      ...env,
+      CLAUDE_CONFIG_DIR: join(home, ".claude-pool"),
+      ANTHROPIC_API_KEY: "sk-ant-invalid",
+      ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
+    },
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  return claude.stdout
+    .split("\n")
+    .filter((line) => line.includes('"hook_response"'))
+    .map((line) => JSON.parse(line))
+    .find((event) => event.hook_event === "SessionStart");
 }
 
 const enabled = process.env.T3_PSTACK_E2E === "1";
@@ -227,24 +261,21 @@ describe.skipIf(!enabled)("the installer, end to end", () => {
     expect(after.routedMessages).toBe(1);
 
     // Claude Code needs no trust; the same routing text arrives through its hook.
-    const claude = spawnSync("claude", ["-p", "ping", "--output-format", "stream-json", "--verbose"], {
-      cwd: root,
-      env: {
-        ...process.env,
-        CLAUDE_CONFIG_DIR: join(home, ".claude-pool"),
-        ANTHROPIC_API_KEY: "sk-ant-invalid",
-        ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
-      },
-      encoding: "utf8",
-      timeout: 120_000,
-    });
-    const hookResponse = claude.stdout
-      .split("\n")
-      .filter((line) => line.includes('"hook_response"'))
-      .map((line) => JSON.parse(line))
-      .find((event) => event.hook_event === "SessionStart");
+    const hookResponse = claudeSessionStart(t3Env.claude);
     expect(hookResponse?.output ?? hookResponse?.stdout ?? "", "Claude Code's SessionStart hook_response").toContain(ROUTING);
     console.log("claude:", JSON.stringify({ hook: hookResponse.hook_name, routed: true }));
+  }, 300_000);
+
+  test("outside T3, as in a plain terminal or an Orca session, both hooks run and route nothing", async () => {
+    const codex = await probe(join(home, ".codex"), { t3: false });
+    console.log("codex outside T3:", JSON.stringify(codex));
+    expect(codex.hookEvents).toEqual(["hook/started", "hook/completed"]);
+    expect(codex.routedMessages).toBe(0);
+
+    const hookResponse = claudeSessionStart({ ORCA_AGENT_SESSION_ID: "1", CLAUDE_CODE_ENTRYPOINT: "orca" });
+    expect(hookResponse, "Claude Code's SessionStart hook_response").toBeDefined();
+    expect(hookResponse.output ?? hookResponse.stdout ?? "").not.toContain(ROUTING);
+    console.log("claude outside T3:", JSON.stringify({ hook: hookResponse.hook_name, routed: false }));
   }, 300_000);
 
   test("a second install changes nothing, and doctor passes", () => {
@@ -800,7 +831,7 @@ describe.skipIf(!enabled || !resolveCli("kiro-cli"))("the installer, on a Kiro h
     // Hook output reaches a model only at its first call, which needs an
     // account, so the test runs each command as Kiro registered it.
     for (const { action } of ours) {
-      const r = spawnSync("sh", ["-c", action.command], { cwd: root, env: process.env, encoding: "utf8" });
+      const r = spawnSync("sh", ["-c", action.command], { cwd: root, env: { ...process.env, ...t3Env.kiro }, encoding: "utf8" });
       expect({ status: r.status, stderr: r.stderr, routed: r.stdout.includes(ROUTING) }).toEqual({ status: 0, stderr: "", routed: true });
       expect(r.stdout).toContain(`\`<plugin root>\` is \`${join(kiroHome, "t3-pstack")}\``);
     }

@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { loadModels } from "../tools/generate.mjs";
 import { checkSheet, family, parseEntry, parseSheet } from "../plugins/pstack/skills/setup-pstack/scripts/t3-sheet.mjs";
+import { t3Env } from "./session-hook-hosts.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const script = join(root, "plugins/pstack/skills/setup-pstack/scripts/t3-sheet.mjs");
@@ -328,7 +329,7 @@ describe("the T3 session-start context", () => {
     const home = mkdtempSync(join(tmpdir(), "t3-session-"));
     const result = spawnSync("sh", [join(pluginRoot, "hooks/session-start.sh"), runtime], {
       encoding: "utf8",
-      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, GIT_CONFIG_GLOBAL: "/dev/null" },
+      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, GIT_CONFIG_GLOBAL: "/dev/null", ...t3Env[runtime] },
     });
     expect(result.status).toBe(0);
     for (const phrase of ["t3-pstack:poteto-mode", "t3-pstack-models.md", "delegate_task"]) {

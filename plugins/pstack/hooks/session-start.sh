@@ -57,8 +57,25 @@ sheet="${XDG_CONFIG_HOME:-$HOME/.config}/t3-pstack/models.md"
 if ! { [ -f "$sheet" ] && [ -r "$sheet" ] && normalized=$(sh "$reader" "$sheet"); }; then
   normalized=
 fi
+
+# The routing text names T3's tools, so only a session T3 Code started gets it.
+# T3 sets T3CODE_THREAD_ID and CLAUDE_CODE_ENTRYPOINT=t3-code for Claude Code,
+# CODEX_INTERNAL_ORIGINATOR_OVERRIDE for Codex, T3CODE_THREAD_ID and
+# T3_ACP_MCP_ENDPOINT for an ACP agent such as Kiro, and a GEMINI_HOME in its
+# state directory for Antigravity. A plain terminal and another app, such as
+# Orca, set none of them.
+t3=false
+if [ -n "${T3CODE_THREAD_ID:-}" ] || [ -n "${T3_ACP_MCP_ENDPOINT:-}" ] ||
+  [ "${CLAUDE_CODE_ENTRYPOINT:-}" = t3-code ] ||
+  [ "${CODEX_INTERNAL_ORIGINATOR_OVERRIDE:-}" = 'T3 Code' ]; then
+  t3=true
+fi
+case "${GEMINI_HOME:-}" in
+  */providers/antigravity/*) t3=true ;;
+esac
+
 off=false
-if printf '%s\n' "$normalized" | grep -qx 'session hook: off'; then
+if ! $t3 || printf '%s\n' "$normalized" | grep -qx 'session hook: off'; then
   off=true
 fi
 

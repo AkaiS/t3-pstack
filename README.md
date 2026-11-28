@@ -34,7 +34,7 @@ Then run `/t3-pstack:setup-pstack` in a T3 thread on each machine. It writes the
 Use poteto-mode to fix the search filter resetting when I change pages.
 ```
 
-The session-start hook tells each new chat when to enter `poteto-mode` on its own: work that touches more than one file, a design choice, or a bug whose cause is unknown. `poteto-mode` matches the task to a playbook and opens the other skills from there. They ship as upstream ships them, invoked by `poteto-mode` or typed by you (`/t3-pstack:<name>` on Claude Code and Antigravity, `$t3-pstack:<name>` on Codex, `/<name>` on Kiro).
+The session-start hook tells each new chat T3 Code starts when to enter `poteto-mode` on its own: work that touches more than one file, a design choice, or a bug whose cause is unknown. A chat in a plain terminal or another app, such as Orca, gets nothing from it, since the routing text names T3's tools. `poteto-mode` matches the task to a playbook and opens the other skills from there. They ship as upstream ships them, invoked by `poteto-mode` or typed by you (`/t3-pstack:<name>` on Claude Code and Antigravity, `$t3-pstack:<name>` on Codex, `/<name>` on Kiro).
 
 The plugin carries 67 skill directories, 24 of them `principle-*` leaves, and 4 agents.
 

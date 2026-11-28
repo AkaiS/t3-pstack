@@ -33,6 +33,7 @@ import { npxOrigin, parseSource, writeAtomic } from "../tools/install/common.mjs
 import { antigravityProfile, discoverHomes } from "../tools/install/homes.mjs";
 import { doctorKiro, installKiro } from "../tools/install/kiro.mjs";
 import { doctorSheet, moveSheet } from "../tools/install/sheet.mjs";
+import { t3Env } from "./session-hook-hosts.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const { roles, tiers, retired } = JSON.parse(readFileSync(join(repoRoot, "plugins/pstack/models.json"), "utf8"));
@@ -1165,7 +1166,7 @@ describe("Kiro", () => {
     installKiro(home, kiro);
     const { hooks } = JSON.parse(readFileSync(join(home.dir, "hooks/t3-pstack.json"), "utf8"));
     for (const { action } of hooks) {
-      const r = spawnSync("sh", ["-c", action.command], { cwd: tmp(), env: { PATH: process.env.PATH, HOME: tmp() }, encoding: "utf8" });
+      const r = spawnSync("sh", ["-c", action.command], { cwd: tmp(), env: { PATH: process.env.PATH, HOME: tmp(), ...t3Env.kiro }, encoding: "utf8" });
       expect({ status: r.status, stderr: r.stderr, routed: r.stdout.startsWith(routing) }).toEqual({ status: 0, stderr: "", routed: true });
       expect(r.stdout).toContain(`\`<plugin root>\` is \`${join(home.dir, "t3-pstack")}\``);
     }
