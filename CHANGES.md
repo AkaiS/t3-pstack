@@ -2,6 +2,47 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The Cursor-to-T3 rewrite rules live in [`tools/substitutions.json`](tools/substitutions.json), and the [sync boundary](CONTRIBUTING.md#the-sync-boundary) in `CONTRIBUTING.md` defines how a change to upstream's skill content is declared.
 
+## 2.8.1 - The session-start hook routes only in sessions T3 Code starts
+
+The session-start hook injected its routing text into every session of a host that loads the plugin, as long as the model sheet left `session hook: on`. A Claude Code or Codex chat in a plain terminal, or in another app such as Orca, was told to dispatch through T3's `delegate_task` and to read T3's model sheet, though T3's tools were not there. That also kept t3-pstack from sitting beside another pstack port on the same machine, since both ports' routing reached every chat.
+
+**The hook checks which app started the session.** `session-start.sh` and `session-start.ps1` inject the routing text only when the environment carries one of the markers T3 Code sets for the host it starts, as t3code's source sets them:
+
+| Host | Marker T3 sets |
+| --- | --- |
+| Claude Code | `T3CODE_THREAD_ID`, and `CLAUDE_CODE_ENTRYPOINT=t3-code` unless the Claude home's settings replace it |
+| Codex | `CODEX_INTERNAL_ORIGINATOR_OVERRIDE="T3 Code"` on the app server |
+| An ACP agent, such as Kiro | `T3CODE_THREAD_ID` and `T3_ACP_MCP_ENDPOINT` |
+| Antigravity | `GEMINI_HOME` in T3's state directory, `<state dir>/providers/antigravity/<profile>` |
+
+With none of them, the hook prints what it prints when the sheet turns it off: nothing, or `{}` on Antigravity and Devin, and it exits 0. Inside T3, `session hook: off` still turns it off. An Orca session sets `ORCA_AGENT_SESSION_ID`, `ORCA_STRUCTURED_SESSION`, or `ORCA_PANE_KEY`, and the hook ignores all three, so a T3 server started from an Orca terminal still routes its own sessions. Orca's environment also carries `T3CODE_TELEMETRY_ENABLED`, so the check names each variable and never matches a `T3CODE_` prefix.
+
+| Session | 2.8.0 | 2.8.1 |
+| --- | --- | --- |
+| Started by T3 Code, on any host | Routing text, unless the sheet turns it off | The same |
+| Claude Code or Codex in a plain terminal | Routing text | Nothing |
+| An Orca chat or Orca terminal | Routing text | Nothing |
+
+**What stays the same.** Neither `hooks/hooks.json` nor `hooks/codex-hooks.json` changes, and both pins in `tools/frozen-hooks.json` stay. The root `hooks.json`, Antigravity's hooks file, and Kiro's hooks file do not change either. The routing text does not change.
+
+**How the port carries it.** Every changed file is port-only: the two session-start scripts, the READMEs, and the tests. `tests/session-hook-hosts.mjs` holds the host cases both scripts must agree on, as `tests/session-hook-sheets.mjs` holds the sheet cases.
+
+This is a port release. It syncs nothing from Lauren's pstack, so all three components stay pinned at cursor/plugins `9e278fe`, pstack 0.15.48. It is a patch release, since it fixes where the hook runs and adds no skill, capability, or harness. Run `npx -y github:chhoumann/t3-pstack update` after it, as after every release, so Codex trusts the hook again and each Antigravity profile and Kiro home gets the new scripts.
+
+**Verification.**
+
+On macOS 27.0:
+
+- In an Orca chat on this Mac, with `ORCA_AGENT_SESSION_ID` set, `CLAUDE_CODE_ENTRYPOINT=orca`, and a machine sheet that reads `session hook: on`, 2.8.0's `session-start.sh` wrote the 1852-byte routing text for both `claude` and `codex`, and this release's wrote nothing. With `CODEX_INTERNAL_ORIGINATOR_OVERRIDE="T3 Code"` added, it wrote the same 1852 bytes.
+- `bun tools/generate.mjs --check` reports 14 generated files current. `GIT_CONFIG_GLOBAL=/dev/null bun test tests/ --timeout 30000` passes 767, skips 147, and fails 0. The 63 new skips are the Windows host-gate cases and the installer's new end-to-end test. `validate-skills` keeps every local link inside the skills tree.
+- The installer's end-to-end test passes 22 of 22 with Claude Code 2.1.332, Codex 0.172.0, and kiro-cli 3.5.0. With T3's markers, Codex's rollout holds the routing text once and Claude Code's SessionStart `hook_response` holds it. Without them, both hooks run and neither routes: Codex fires `hook/started` and `hook/completed` with no routed message, and Claude Code's `hook_response` lacks the text.
+- With 2.8.0's `session-start.sh`, 35 of the host-gate tests in `tests/session-hook.test.mjs` fail, the 7 cases outside T3 on each of the 5 runtimes, each with the routing text where it expects none. With each marker check removed in turn, the tests that rely on that marker alone fail.
+- PowerShell 7.4, in a Linux container under emulation, ran `session-start.ps1 codex` and `session-start.ps1 antigravity` for each host case, a Windows `GEMINI_HOME` among them. All 62 runs matched, an off sheet included. 2.8.0's script fails the 14 runs outside T3.
+- The dry run of each component at `9e278fe` exits 0: pstack leaves 501 files unchanged with 16 declared forks and 630 changed lines, as on 2.8.0, cursor-team-kit leaves 6 unchanged, and thermos leaves 5 unchanged.
+- shellcheck 0.11.0, markdownlint-cli2 0.18.1, and lychee 0.24.2's offline link check pass.
+
+No run was on Windows, in Antigravity, or in Devin, and none was in a live T3 thread. CI's Windows job runs the new cases in `tests/session-hook-windows.test.mjs` through `cmd.exe` and Windows PowerShell.
+
 ## 2.8.0 - Devin runs the session-start hook, and Antigravity runs it on Windows
 
 @whyyagswhy found in [#87](https://github.com/chhoumann/t3-pstack/issues/87) why the session-start hook never ran in the Devin CLI. Devin reads a plugin's hooks from `hooks.json` at the plugin root, and that file was Antigravity's. Devin could not parse it, so it loaded the plugin without its hooks. @Sebastian85 reported in [#94](https://github.com/chhoumann/t3-pstack/issues/94) (item 2) that Antigravity's session-start hook did not run on native Windows, because the file ran it under `sh`. Both come from that one file, so this release fixes them together. Thanks to @whyyagswhy for the diagnosis and the Devin format that worked, and to @Sebastian85 for the report.
