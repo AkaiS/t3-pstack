@@ -1,6 +1,7 @@
-// Each runtime's shipped SessionStart command, run for real: the mandate is
-// injected unless the model sheet turns it off. The sheet is the machine's,
-// or, until the installer moves it there, that runtime's home sheet.
+// Each runtime's shipped SessionStart command, run for real: in a session T3
+// Code started, the mandate is injected unless the model sheet turns it off,
+// and anywhere else nothing is. The sheet is the machine's, or, until the
+// installer moves it there, that runtime's home sheet.
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { agentSkills } from "../tools/generate.mjs";
 import { hooksFile as antigravityHooksFile } from "../tools/install/antigravity.mjs";
 import { hookCommand as kiroHookCommand } from "../tools/install/kiro.mjs";
+import { hostCases, t3Env } from "./session-hook-hosts.mjs";
 import { sheetCases, writeSheet } from "./session-hook-sheets.mjs";
 
 const pluginRoot = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
@@ -106,7 +108,8 @@ const runtimes = {
   },
 };
 
-function runHook(runtime, sheet, command = commands[runtimes[runtime].hooks]) {
+// `host` is the environment T3 or another app hands the host; by default, T3's.
+function runHook(runtime, sheet, command = commands[runtimes[runtime].hooks], host = t3Env[runtimes[runtime].hooks]) {
   const home = mkdtempSync(join(tmpdir(), "pstack-hook-"));
   const { sheetDir, sheetFile = "t3-pstack-models.md", env } = runtimes[runtime];
   const sheetRoot = join(home, sheetDir);
@@ -117,7 +120,7 @@ function runHook(runtime, sheet, command = commands[runtimes[runtime].hooks]) {
   try {
     const r = spawnSync("sh", ["-c", command], {
       cwd: pluginRoot,
-      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, ...env(sheetRoot) },
+      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, ...host, ...env(sheetRoot) },
       encoding: "utf8",
     });
     return { status: r.status, out: r.stdout, err: r.stderr };
@@ -178,10 +181,29 @@ describe("SessionStart hook", () => {
   }
 });
 
+describe("the host gate", () => {
+  for (const runtime of Object.keys(commands)) {
+    const { reply = (out) => out, silent = "" } = runtimes[runtime];
+    describe(runtime, () => {
+      for (const { name, env, t3 } of hostCases) {
+        test(`${t3 ? "injects the mandate" : "injects nothing"} in ${name}`, () => {
+          const r = runHook(runtime, null, undefined, env);
+          expect({ ...r, out: t3 ? reply(r.out) : r.out }).toEqual({ status: 0, out: t3 ? mandate : silent, err: "" });
+        });
+        if (t3) {
+          test(`injects nothing in ${name} when the sheet turns the hook off`, () => {
+            expect(runHook(runtime, "session hook: off\n", undefined, env)).toEqual({ status: 0, out: silent, err: "" });
+          });
+        }
+      }
+    });
+  }
+});
+
 describe("the machine sheet", () => {
   const run = (runtime, home, env = {}) =>
     spawnSync("sh", ["-c", sessionStart[runtime].hooks[0].command], {
-      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, ...env },
+      env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, ...t3Env[runtime], ...env },
       encoding: "utf8",
     }).stdout;
 
@@ -225,7 +247,7 @@ describe("the machine sheet", () => {
     const run = (env = {}) =>
       spawnSync("sh", ["-c", commands[runtime]], {
         cwd: pluginRoot,
-        env: { PATH: process.env.PATH, HOME: home, PLUGIN_ROOT: pluginRoot, CLAUDE_PLUGIN_ROOT: pluginRoot, ...env },
+        env: { PATH: process.env.PATH, HOME: home, PLUGIN_ROOT: pluginRoot, CLAUDE_PLUGIN_ROOT: pluginRoot, ...t3Env[runtime], ...env },
         encoding: "utf8",
       }).stdout;
     try {
@@ -257,7 +279,7 @@ describe("without a machine sheet, each host reads only its own home sheet", () 
     try {
       const run = (runtime) =>
         spawnSync("sh", ["-c", sessionStart[runtime].hooks[0].command], {
-          env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot },
+          env: { PATH: process.env.PATH, HOME: home, CLAUDE_PLUGIN_ROOT: pluginRoot, ...t3Env[runtime] },
           encoding: "utf8",
         }).stdout;
       mkdirSync(join(home, ".codex"));

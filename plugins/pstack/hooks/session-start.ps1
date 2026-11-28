@@ -18,8 +18,14 @@ if ($Runtime -eq 'codex' -and -not (Test-Path -LiteralPath $sheet -PathType Leaf
     }
     $sheet = Join-Path $sheetRoot 't3-pstack-models.md'
 }
-$off = $false
-if (Test-Path -LiteralPath $sheet -PathType Leaf) {
+# Only a session T3 Code started gets the routing text, by the markers
+# session-start.sh checks.
+$t3 = $env:T3CODE_THREAD_ID -or $env:T3_ACP_MCP_ENDPOINT -or
+    $env:CLAUDE_CODE_ENTRYPOINT -ceq 't3-code' -or
+    $env:CODEX_INTERNAL_ORIGINATOR_OVERRIDE -ceq 'T3 Code' -or
+    $env:GEMINI_HOME -match '[\\/]providers[\\/]antigravity[\\/]'
+$off = -not $t3
+if ($t3 -and (Test-Path -LiteralPath $sheet -PathType Leaf)) {
     # An unreadable sheet leaves the hook on, as session-start.sh does.
     try {
         $bytes = [System.IO.File]::ReadAllBytes($sheet)

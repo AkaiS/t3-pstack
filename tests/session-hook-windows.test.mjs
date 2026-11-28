@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { hooksFile as antigravityHooksFile } from "../tools/install/antigravity.mjs";
+import { hostCases, t3Env } from "./session-hook-hosts.mjs";
 import { sheetCases, writeSheet } from "./session-hook-sheets.mjs";
 
 const pluginRoot = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
@@ -14,7 +15,8 @@ const handler = JSON.parse(readFileSync(join(pluginRoot, manifest.hooks), "utf8"
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
 const antigravityCommand = JSON.parse(antigravityHooksFile("win32"))["t3-pstack"].SessionStart[0].command;
 
-function runHook({ runtime = "codex", arg, sheet, codexHome, homeSheet, machineSheet, context = mandate, host = "cmd" } = {}) {
+// `env` is the environment T3 or another app hands the host; by default, T3's.
+function runHook({ runtime = "codex", arg, sheet, codexHome, homeSheet, machineSheet, context = mandate, host = "cmd", env: hostEnv = t3Env[runtime] } = {}) {
   const fixture = mkdtempSync(join(tmpdir(), "pstack windows hook "));
   try {
     const plugin = join(fixture, "plugin with spaces");
@@ -46,6 +48,7 @@ function runHook({ runtime = "codex", arg, sheet, codexHome, homeSheet, machineS
       HOME: join(fixture, "other home"),
       [antigravity ? "PLUGIN_ROOT" : "CLAUDE_PLUGIN_ROOT"]: plugin,
       PSExecutionPolicyPreference: "Restricted",
+      ...hostEnv,
     };
     for (const name of ["TEMP", "TMP", "LOCALAPPDATA", "APPDATA", "ProgramData", "PSModulePath"]) {
       if (process.env[name] !== undefined) env[name] = process.env[name];
@@ -127,6 +130,29 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Codex Sessio
 
 // The bytes session-start.sh writes for Antigravity.
 const antigravityReply = (context) => `{"injectSteps":[{"systemMessage":{"systemMessage":${JSON.stringify(context)}}}]}\n`;
+
+// A Windows T3 keeps each Antigravity profile at a backslashed path.
+const windowsHostCases = [
+  ...hostCases,
+  { name: "T3 Antigravity at a Windows path", env: { GEMINI_HOME: "C:\\Users\\u\\.t3\\userdata\\providers\\antigravity\\default" }, t3: true },
+];
+
+describe.skipIf(process.platform !== "win32" && !required)("Windows SessionStart host gate", () => {
+  for (const [runtime, reply, silent] of [["codex", (context) => context, ""], ["antigravity", antigravityReply, "{}\n"]]) {
+    describe(runtime, () => {
+      for (const { name, env, t3 } of windowsHostCases) {
+        test(`${t3 ? "injects the context" : "injects nothing"} in ${name}`, () => {
+          expect(runHook({ runtime, env })).toEqual({ status: 0, out: t3 ? reply(mandate) : silent, err: "" });
+        });
+        if (t3) {
+          test(`injects nothing in ${name} when the machine sheet turns the hook off`, () => {
+            expect(runHook({ runtime, env, machineSheet: "session hook: off\n" })).toEqual({ status: 0, out: silent, err: "" });
+          });
+        }
+      }
+    });
+  }
+});
 
 describe.skipIf(process.platform !== "win32" && !required)("Windows Antigravity SessionStart hook", () => {
   const run = (options) => runHook({ runtime: "antigravity", ...options });
