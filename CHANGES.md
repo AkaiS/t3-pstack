@@ -2,6 +2,33 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The Cursor-to-T3 rewrite rules live in [`tools/substitutions.json`](tools/substitutions.json), and the [sync boundary](CONTRIBUTING.md#the-sync-boundary) in `CONTRIBUTING.md` defines how a change to upstream's skill content is declared.
 
+## 2.9.1 - /statechart says the same in shorter sentences
+
+t3-pstack moves to Lauren Tan's pstack at cursor/plugins `eb55343` ([pstack #1389](https://github.com/cursor/plugins/pull/1389)) for all three components, and pstack's version moves from 0.15.49 to 0.15.50. Only the `statechart` skill changed upstream. cursor-team-kit and thermos have no change between `4d5593e` and `eb55343`, and their pins move with pstack's.
+
+**What changed upstream.** Lauren rewords `statechart`'s `SKILL.md` and `references/render.md` in shorter, more direct sentences. No script changes, and the workflows, flags, outputs, and exit codes are the same. A few points move or read differently:
+
+- SKILL.md says `--out` must name a new or empty folder in both modes, where it said so only for Lean 4.
+- The view's `state(vars)` forms and its optional `group`, `colors`, and `title` exports are lists. The hand-off is one bullet for TLA+ and one for Lean 4, and the TLA+ bullet asks for the steps a `--view` hides.
+- On a Lake package, SKILL.md says to copy the package into a temporary folder first, so `.lake/` stays out of the checkout. It used to say the tests do that.
+- `proof.mmd`'s outcomes list `Open goal`.
+- `render.md` puts the `<style>` block first inside the root `<svg>` element, so the SVG stays valid XML, and links the Pele API and theming pages.
+- The description reads "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid", followed by what each mode reports. poteto-help's row has no change upstream.
+
+**What the port adapted.** Nothing. `bun tools/sync.mjs` updated `skills/statechart/SKILL.md` and `skills/statechart/references/render.md`, with no merge and no conflict. The new text names no Cursor tool, path, model, command, or subagent, so no substitution matches it, and the 142 rules and the 16 declared forks are unchanged. The `statechart` directory is byte-identical to upstream at `eb55343`, with the same two executable files. #1389's copies under `harness/pstack/claude-code/` and its manifest bumps sit outside every synced component, and the range's other commits touch only third-party plugins and the root README and marketplace. The README's skill count stays at 67.
+
+This is a patch release, since it rewords a skill and adds no skill, capability, or harness. No user has to act, and neither hooks file changes. Run `npx -y github:chhoumann/t3-pstack update` after it, as after every release, so Codex trusts the hook again and each Antigravity profile and Kiro home gets the new text.
+
+**Verification.**
+
+On macOS 27.0:
+
+- `bun tools/generate.mjs --check` reports 14 generated files current. `GIT_CONFIG_GLOBAL=/dev/null bun test tests/ --timeout 30000` passes 767, skips 147, and fails 0, as on 2.9.0. `validate-skills` keeps every local link inside the skills tree.
+- The dry run of each component at `eb55343` exits 0: pstack leaves 589 files unchanged with 16 declared forks and 630 changed lines, as on 2.9.0, cursor-team-kit leaves 6 unchanged, and thermos leaves 5 unchanged.
+- `SKILL.md` and `references/render.md` match upstream's files at `eb55343` byte for byte by `cmp`, the `statechart` directory matches `git archive eb55343 pstack/skills/statechart` by `diff -r`, and the same two files are executable.
+- The skill script tests as CI runs them, on Node 22.23.5 without TLC or Lean, pass 402, skip 88, and fail only the launcher symlink test under `/var`, as 2.5.2 recorded. With a physical `TMPDIR` they pass 403, skip 88, and fail 0.
+- markdownlint-cli2 0.18.1 passes on 155 files.
+
 ## 2.9.0 - /statechart charts a Lean 4 proof and flags each unproven gap
 
 t3-pstack moves to Lauren Tan's pstack at cursor/plugins `4d5593e` ([pstack #1366](https://github.com/cursor/plugins/pull/1366)) for all three components, and pstack's version moves from 0.15.48 to 0.15.49. Only the `statechart` skill and its poteto-help row changed upstream. cursor-team-kit and thermos have no change between `9e278fe` and `4d5593e`, and their pins move with pstack's.
