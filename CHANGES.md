@@ -2,6 +2,40 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The Cursor-to-T3 rewrite rules live in [`tools/substitutions.json`](tools/substitutions.json), and the [sync boundary](CONTRIBUTING.md#the-sync-boundary) in `CONTRIBUTING.md` defines how a change to upstream's skill content is declared.
 
+## 2.9.0 - /statechart charts a Lean 4 proof and flags each unproven gap
+
+t3-pstack moves to Lauren Tan's pstack at cursor/plugins `4d5593e` ([pstack #1366](https://github.com/cursor/plugins/pull/1366)) for all three components, and pstack's version moves from 0.15.48 to 0.15.49. Only the `statechart` skill and its poteto-help row changed upstream. cursor-team-kit and thermos have no change between `9e278fe` and `4d5593e`, and their pins move with pstack's.
+
+**What changed upstream.** `/statechart` takes a Lean 4 proof as well as a TLA+ model, and picks the workflow from the first argument.
+
+- `<skill dir>/scripts/statechart FILE.lean THEOREM [--view FILE] [--tactics] [--out DIR]` elaborates the file once with Lean v4.34.1 and writes up to four files. `lemmas.mmd` is a flowchart of the lemmas the theorem uses, and `proof.mmd` is its proof tree, when the theorem has tactic steps. `report.md` gives the verdict, the shortest path to each unproven gap, the full axiom list, and each block's hypotheses, goals, and tactics. `facts.json` is what `scripts/lean/Extract.lean` extracts. `THEOREM` takes a full name or a unique dotted suffix.
+- The exit code is 0 for a closed proof that rests on `propext`, `Classical.choice`, and `Quot.sound` at most. It is 1 for a `sorry`, a failing step, an open goal, unchecked native code such as `native_decide`, or a custom axiom, and 2 for bad arguments, a bad view, an unsupported Lean pin, or a missing or ambiguous theorem. `--config` on a `.lean` file and `--tactics` on a `.tla` file exit 2.
+- A `--view` module gives the charts plain-English titles, lemma labels, groups, and branch labels. The compiler exits 2 on a view that would hide the target theorem, a `sorry`, a failing step, a custom axiom, native code, or a lemma that rests on one of them, and a view never changes a node's status or color.
+- Lean comes from `LEAN_SYSROOT`, then `lean` and `lake` on `PATH`, then a mise `http:lean` install of v4.34.1, pinned by URL and SHA-256 for macOS and Linux on x64 and arm64. Any other version exits 2. A run calls `lake setup-file` in the package, which writes its gitignored `.lake/` folder and can create `lake-manifest.json`. On native Windows no mise install is pinned, so Lean must come from `LEAN_SYSROOT` or `PATH`. That comes from reading `toolchain.ts`, and no Windows host ran it.
+- `references/render.md` adds light and dark CSS for the Lean charts' classes. SKILL.md says "the operator" where it said "the reader" or "the user", the term worker.md defines.
+- The compiler is `scripts/lean/`, 22 files: two frontends (the facts and the view), an IR, 11 passes, 4 backends, the pipeline, the runner, the toolchain lookup, and `Extract.lean`. `statechart.ts` and `worker.ts` send a `.lean` file to it. Seven new test files and a corpus of ten Lean proofs with their expected charts cover it. `lean-live.test.ts` runs Lean and skips unless `LEAN_SYSROOT` is set, and upstream's CI does not set it.
+
+poteto-help's row now reads "Show a TLA+ model or a Lean 4 proof as Mermaid charts, with the shortest path to each rule break or unproven gap".
+
+**What the port adapted.** Nothing in the skill. `bun tools/sync.mjs` added 88 files and updated 6, with no merge and no conflict. The new text and scripts name no Cursor tool, path, model, command, or subagent, so no substitution matches them, and the 142 rules and the 16 declared forks are unchanged. The `statechart` directory is byte-identical to upstream at `4d5593e`, with the same two executable files. The scripts' `package.json` keeps `fast-check` at 4.5.3, so the root `bun.lock` pin stays. Skill script tests already globs `plugins/pstack/skills/*/scripts/test/*.test.ts`, so it runs the seven new files, and like upstream's CI it sets no `LEAN_SYSROOT`, so lean-live's 18 tests skip there. The one port-side change is that job's comment in `ci.yml`, which now says the runner has no Lean either. Upstream's README row, guide page, and version bump sit outside every synced component, and the README's skill count stays at 67.
+
+This is a minor release, since it adds a capability to an existing skill. No user has to act, and neither hooks file changes. Run `npx -y github:chhoumann/t3-pstack update` after it, as after every release, so Codex trusts the hook again and each Antigravity profile and Kiro home gets the new scripts.
+
+**Verification.**
+
+On macOS 27.0:
+
+- `bun tools/generate.mjs --check` reports 14 generated files current. `GIT_CONFIG_GLOBAL=/dev/null bun test tests/ --timeout 30000` passes 767, skips 147, and fails 0, as on 2.8.1. `validate-skills` keeps every local link inside the skills tree.
+- The dry run of each component at `4d5593e` exits 0: pstack leaves 589 files unchanged with 16 declared forks and 630 changed lines, cursor-team-kit leaves 6 unchanged, and thermos leaves 5 unchanged.
+- The `statechart` directory matches `git archive 4d5593e pstack/skills/statechart` by `diff -r`, and the same two files are executable.
+- The skill script tests as CI runs them, on Node 22.23.5 without TLC or Lean, pass 402, skip 88, and fail only the launcher symlink test under `/var`, as 2.5.2 recorded. With a physical `TMPDIR` they pass 403, skip 88, and fail 0. The new Lean files pass 94 and skip 18: lean-attribute 9, lean-cli 18, lean-deps 10, lean-render 41, lean-steps 8, and lean-view 8 pass, and lean-live skips all 18.
+- With `LEAN_SYSROOT` pointed at Lean 4.34.1, installed by mise from the tool spec `toolchain.ts` pins, lean-live passes 18 of 18, among them corpus parity for all ten proofs. With it set, the whole skill script suite passes 421, skips 70, and fails 0. The 70 skips need TLC.
+- With no `LEAN_SYSROOT` and no Lean on `PATH`, `scripts/statechart` found Lean through mise, as a first run does. On the corpus's `WithSorry.lean` it exits 1 and its report lists 2 unproven paths, and on `Clean.lean` it exits 0. Both write `lemmas.mmd`, `proof.mmd`, `report.md`, and `facts.json`, and the charts and reports match the corpus fixtures byte for byte. `--config` on a `.lean` file exits 2.
+- The vendored scripts typecheck, `bun test watch-pr` passes 106 of 106, and Prettier passes on the port's own TypeScript.
+- shellcheck 0.11.0, actionlint 1.7.12, zizmor 1.29.0, markdownlint-cli2 0.18.1, and lychee 0.24.2's offline link check pass.
+
+No run was on Windows or Linux, and none was in a live T3 thread.
+
 ## 2.8.1 - The session-start hook routes only in sessions T3 Code starts
 
 The session-start hook injected its routing text into every session of a host that loads the plugin, as long as the model sheet left `session hook: on`. A Claude Code or Codex chat in a plain terminal, or in another app such as Orca, was told to dispatch through T3's `delegate_task` and to read T3's model sheet, though T3's tools were not there. That also kept t3-pstack from sitting beside another pstack port on the same machine, since both ports' routing reached every chat.

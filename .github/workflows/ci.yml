@@ -132,8 +132,8 @@ jobs:
   # Upstream installs fast-check outside a lockfile, so the root bun.lock
   # pins the version the statechart scripts' package.json names. node --test
   # passes on a glob that matches nothing, so failglob fails the step
-  # instead. The runner has no TLC, so the statechart tests that need it
-  # skip.
+  # instead. The runner has no TLC and no Lean, so the statechart tests that
+  # need them skip, as lean-live does without LEAN_SYSROOT.
   skill-scripts:
     name: Skill script tests
     runs-on: ubuntu-latest

@@ -4,7 +4,7 @@
     "pstack": {
       "upstreamPath": "pstack",
       "localPath": "plugins/pstack",
-      "sha": "9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc",
+      "sha": "4d5593ed7f5d978ab643800443aad3d8c131d289",
       "exclude": [
         ".cursor-plugin/",
         ".gitignore",
@@ -20,7 +20,7 @@
     "cursor-team-kit": {
       "upstreamPath": "cursor-team-kit/skills",
       "localPath": "plugins/pstack/skills",
-      "sha": "9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc",
+      "sha": "4d5593ed7f5d978ab643800443aad3d8c131d289",
       "exclude": [
         "check-compiler-errors/",
         "control-cli/",
@@ -39,7 +39,7 @@
     "thermos": {
       "upstreamPath": "thermos",
       "localPath": "plugins/pstack",
-      "sha": "9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc",
+      "sha": "4d5593ed7f5d978ab643800443aad3d8c131d289",
       "exclude": [
         ".cursor-plugin/",
         "CHANGELOG.md",
