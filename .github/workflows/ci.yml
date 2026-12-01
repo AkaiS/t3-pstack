@@ -62,13 +62,19 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       # GitHub rate-limits anonymous clones with HTTP 429. One clone signed in
-      # with the job's token serves every component through --clone.
+      # with the job's token serves every component through --clone. Git sends
+      # credentials only after a 401, which a public repo never returns, so the
+      # token goes out as an explicit header, passed through the environment
+      # to keep it out of the process list and the clone's config.
       - name: Clone upstream
         env:
-          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
         run: |
           remote=$(jq -r .remote tools/upstream.json)
-          gh repo clone "${remote#https://github.com/}" "$RUNNER_TEMP/upstream" -- --quiet
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            git clone --quiet "$remote" "$RUNNER_TEMP/upstream"
       # A dry-run sync to the SHA already pinned compares the port with
       # upstream as it stands, and fails on a fork tools/forks.json lacks or
       # an entry whose path is not forked. bash ignores the exit status of a
