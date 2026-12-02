@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Type System Discipline
 
+> Skills this file names: [typescript-best-practices](../typescript-best-practices/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Make the compiler reject impossible states, mismatched primitives, and unhandled variants.
 
 - **Brand semantic primitives.** If two arguments share a primitive type but mean different things, give each its own type. Validate once at creation.

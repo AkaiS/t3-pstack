@@ -82,7 +82,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { deriveT3 } from "./derive-t3.mjs";
+import { deriveT3, manualOnlySkills } from "./derive-t3.mjs";
 import { loadModels } from "./generate.mjs";
 import { walk } from "./validate-skills.mjs";
 
@@ -603,7 +603,8 @@ function main() {
     parseForks(JSON.parse(readFileSync(join(repo, "tools/forks.json"), "utf8")), upstream.components)[component] ??
     new Map();
   const models = loadModels(repo);
-  const derive = (rel, text) => deriveT3(join(spec.localPath, rel), text, models);
+  const manualOnly = manualOnlySkills(join(repo, "plugins/pstack/skills"));
+  const derive = (rel, text) => deriveT3(join(spec.localPath, rel), text, models, manualOnly);
 
   const scratch = mkdtempSync(join(tmpdir(), "pstack-sync-"));
   try {

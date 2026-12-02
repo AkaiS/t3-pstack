@@ -43,7 +43,7 @@ import { Type } from "typebox";
 import { Value } from "typebox/value";
 
 import { panelFamilies, parseEntry } from "../plugins/pstack/skills/setup-pstack/scripts/t3-sheet.mjs";
-import { applyRegions, parseFrontmatter, ROUTED_SKILL, t3Regions } from "./derive-t3.mjs";
+import { applyRegions, manualOnlySkills, parseFrontmatter, ROUTED_SKILL, stampNamedSkills, t3Regions } from "./derive-t3.mjs";
 import { FROZEN_HOOKS, hookDigest, INSTALL_RECORD, PLUGIN, SKILLS } from "./plugin.mjs";
 import { pathIsInside, validateSkillsTree, walk } from "./validate-skills.mjs";
 
@@ -511,6 +511,11 @@ export function plan(root, models) {
   for (const file of VERSIONED_MANIFESTS) stamp(file, (text) => stampVersion(text, version, file));
   for (const file of new Set(t3Regions(models).map((r) => r.file))) {
     stamp(file, (text) => applyRegions(file, text, models, { strict: true }));
+  }
+  const manualOnly = manualOnlySkills(join(root, SKILLS));
+  for (const name of readdirSync(join(root, SKILLS))) {
+    const file = `${SKILLS}/${name}/SKILL.md`;
+    if (existsSync(join(root, file))) stamp(file, (text) => stampNamedSkills(file, text, manualOnly));
   }
   stamp(`${PLUGIN}/.claude-plugin/plugin.json`, (text) => stampAgentPaths(text, pluginAgentPaths(join(root, PLUGIN))));
   const realRoot = realpathSync(root);

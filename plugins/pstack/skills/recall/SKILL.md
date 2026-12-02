@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Recall
 
+> Skills this file names: [automate-me](../automate-me/SKILL.md), [unslop](../unslop/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 **Before you start or resume work, you rebuild the user's recent working context and hand back a tight capsule of where things stand now and what to do next.**
 
 Keep it tight and on-topic. Read only what the in-scope threads need, then stop.

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { manualOnlySkills, namedSkills, parseFrontmatter } from "../tools/derive-t3.mjs";
 import { agentSkills } from "../tools/generate.mjs";
 import { markdownFiles } from "../tools/validate-skills.mjs";
 
@@ -56,5 +57,21 @@ describe("prose skill references", () => {
           .replace(/ +/g, "-")}`,
     );
     expect(listed.sort()).toEqual([...principles].sort());
+  });
+
+  // The Skill tool refuses a manual-only skill, so a skill that names one
+  // without its path left the model to skip it: /teach answered without how
+  // or why in 3 of 4 sessions. `bun tools/generate.mjs` stamps the links.
+  test("every skill links each manual-only skill it names", () => {
+    const manualOnly = manualOnlySkills(skillsDir);
+    const unlinked = [];
+    for (const name of names) {
+      if (name === "poteto-mode" || name === "poteto-help") continue;
+      const text = readFileSync(join(skillsDir, name, "SKILL.md"), "utf8");
+      for (const named of namedSkills(parseFrontmatter(text).body, name, manualOnly)) {
+        if (!text.includes(`](../${named}/SKILL.md)`)) unlinked.push(`${name}/SKILL.md names ${named} without a link to ../${named}/SKILL.md; run bun tools/generate.mjs`);
+      }
+    }
+    expect(unlinked).toEqual([]);
   });
 });

@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Figure it out
 
+> Skills this file names: [architect](../architect/SKILL.md), [arena](../arena/SKILL.md), [principle-encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md), [principle-foundational-thinking](../principle-foundational-thinking/SKILL.md), [principle-laziness-protocol](../principle-laziness-protocol/SKILL.md), [principle-never-block-on-the-human](../principle-never-block-on-the-human/SKILL.md), [principle-prove-it-works](../principle-prove-it-works/SKILL.md), [principle-separate-before-serializing-shared-state](../principle-separate-before-serializing-shared-state/SKILL.md), [principle-sequence-verifiable-units](../principle-sequence-verifiable-units/SKILL.md), [show-me-your-work](../show-me-your-work/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 When the task matches no playbook, design one. The deliverable before any code is the workflow itself: a sequence of phases that scales rigor to the task, runs the scientific method, and leaves a decision trail a human can audit after stepping away.
 
 ## Start

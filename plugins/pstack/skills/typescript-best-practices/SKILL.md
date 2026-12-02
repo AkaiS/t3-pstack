@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # TypeScript best practices
 
+> Skills this file names: [principle-boundary-discipline](../principle-boundary-discipline/SKILL.md), [principle-type-system-discipline](../principle-type-system-discipline/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Apply the **type-system-discipline** principle skill first.
 
 | Rule | Summary |

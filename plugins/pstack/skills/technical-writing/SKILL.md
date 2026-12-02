@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Technical writing
 
+> Skills this file names: [unslop](../unslop/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Write so a tired engineer understands on the first read.
 
 - Cut every word that does no work.
