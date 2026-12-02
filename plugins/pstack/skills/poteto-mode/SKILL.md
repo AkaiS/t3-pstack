@@ -27,6 +27,7 @@ The remaining triggers live only here:
 - Deploying to a managed platform (Cloudflare, Vercel, Fly, Netlify, and the like) → load that platform's skill, project-local or installed, before running its CLI, the same way Shipping step 1 resolves the forge before the first PR operation.
 - Bot review comments → judge each on its merits.
 - Long or unattended work → **show-me-your-work**.
+- Explaining how something works or why it is built that way, or teaching it → read [`../teach/SKILL.md`](../teach/SKILL.md) and follow it. It runs **how** and **why**, and a question about only one of them reads [`../how/SKILL.md`](../how/SKILL.md) or [`../why/SKILL.md`](../why/SKILL.md).
 
 ## Principles
 
