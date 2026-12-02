@@ -2,6 +2,16 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The Cursor-to-T3 rewrite rules live in [`tools/substitutions.json`](tools/substitutions.json), and the [sync boundary](CONTRIBUTING.md#the-sync-boundary) in `CONTRIBUTING.md` defines how a change to upstream's skill content is declared.
 
+## 2.9.2 - Skills load the skills they name, and a Stop hook checks principle citations
+
+This is a patch release. Claude Code homes take it from their marketplace. Rerun the installer (`update`) after it lands, because `plugins/pstack/hooks/hooks.json` changed and Codex trusts a hook only after the installer runs.
+
+**Skills link each manual-only skill they name.** Every pstack skill but `poteto-mode` keeps Lauren's `disable-model-invocation`, so the Skill tool refuses a skill that another names, and the model wrote the named skill's work from its own reading. `/teach` loaded neither `how` nor `why` in 3 of 4 recorded sessions, and in 0 of 6 measured runs. `deriveT3` and the generator now stamp a line under the H1 of each skill that names a manual-only skill, linking each one's `SKILL.md`, the way setup-pstack links the verification generators since 2.6. Twenty skills carry it. `poteto-mode` and `poteto-help` are skipped: `poteto-mode` opens its leaves by path, and `poteto-help` lists commands for the user to type. `tests/skill-references.test.mjs` fails, naming the file, when a skill names a manual-only skill without the link.
+
+**poteto-mode routes how, why, and teach questions.** The session-start hook sends a how-or-why question into `poteto-mode`, which named no route to `teach`, `how`, or `why`. In 12 of 12 measured runs the model answered from its own reading. An anchored insert in its Non-negotiables now links `../teach/SKILL.md`, `../how/SKILL.md`, and `../why/SKILL.md`. Across the same prompts, the expected skill loaded in 8 of 8 runs on Opus 5.5 and 4 of 8 on Sonnet 5.5. Sonnet still traces the code itself for a how question and for a direct `/teach`.
+
+**A Stop hook checks principle citations on Claude Code.** `poteto-mode` says to cite only the principles whose leaf `SKILL.md` you read this session, and nothing checked it. In two recorded sessions a reply cited principles from the index one-liners, and the user had to ask why no leaf was read. `hooks/principle-check.mjs` runs on Stop. When `poteto-mode` ran in the session and the latest reply names a principle in bold, or by its `principle-` name, whose leaf frontmatter no tool result showed, it blocks the stop once and lists each leaf's path. A second stop in the same chain passes, and any error lets the stop through. Replayed over the 51 turn ends of eight recorded `poteto-mode` sessions, it blocked exactly the two replies the user corrected and nothing else. Codex keeps its hooks file as it was.
+
 ## 2.9.1 - /statechart says the same in shorter sentences
 
 t3-pstack moves to Lauren Tan's pstack at cursor/plugins `eb55343` ([pstack #1389](https://github.com/cursor/plugins/pull/1389)) for all three components, and pstack's version moves from 0.15.49 to 0.15.50. Only the `statechart` skill changed upstream. cursor-team-kit and thermos have no change between `4d5593e` and `eb55343`, and their pins move with pstack's.
