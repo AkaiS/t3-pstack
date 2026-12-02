@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { applyRegions, deriveT3, fenceUnder, section, t3Regions } from "../tools/derive-t3.mjs";
+import { applyRegions, deriveT3, fenceUnder, section, stampNamedSkills, t3Regions } from "../tools/derive-t3.mjs";
 import {
   apply,
   assertChangesHeading,
@@ -667,5 +667,35 @@ describe("frozen hook entries", () => {
       `${path} has no pin in tools/frozen-hooks.json`,
       "tools/frozen-hooks.json pins a.json, which no manifest names",
     ]);
+  });
+});
+
+describe("stampNamedSkills", () => {
+  const file = "plugins/pstack/skills/teach/SKILL.md";
+  const manualOnly = new Set(["how", "why", "teach"]);
+  const text = "---\nname: teach\n---\n\n# Teach\n\nRun `how`, then **why**, and `deslop`.\n";
+
+  test("links each manual-only skill the body names under the H1, and is idempotent", () => {
+    const once = stampNamedSkills(file, text, manualOnly);
+    expect(once).toBe(
+      "---\nname: teach\n---\n\n# Teach\n\n> Skills this file names: [how](../how/SKILL.md), [why](../why/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.\n\nRun `how`, then **why**, and `deslop`.\n",
+    );
+    expect(stampNamedSkills(file, once, manualOnly)).toBe(once);
+    expect(deriveT3(file, text, models, manualOnly)).toBe(once);
+  });
+
+  test("drops the line when the body stops naming a manual-only skill", () => {
+    const once = stampNamedSkills(file, text, manualOnly);
+    expect(stampNamedSkills(file, once.replace("Run `how`, then **why**, and ", "Run "), manualOnly)).toBe(
+      text.replace("Run `how`, then **why**, and ", "Run "),
+    );
+  });
+
+  test("leaves poteto-mode, poteto-help, and non-skill files alone", () => {
+    for (const other of ["poteto-mode", "poteto-help"]) {
+      const f = `plugins/pstack/skills/${other}/SKILL.md`;
+      expect(stampNamedSkills(f, text, manualOnly)).toBe(text);
+    }
+    expect(stampNamedSkills("plugins/pstack/skills/teach/references/x.md", text, manualOnly)).toBe(text);
   });
 });

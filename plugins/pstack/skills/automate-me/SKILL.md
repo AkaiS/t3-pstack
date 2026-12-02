@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Automate me
 
+> Skills this file names: [unslop](../unslop/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
 This skill orchestrates three others: an inline mining pass (see step 1), the harness's skill-authoring skill (`skill-creator` where installed, else the Agent Skills format), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.

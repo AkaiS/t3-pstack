@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Show me your work
 
+> Skills this file names: [principle-encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md), [unslop](../unslop/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Keep one canonical log.
 
 ## The format

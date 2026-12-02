@@ -5,6 +5,8 @@ description: Configure which T3 provider and model pstack uses per role and at w
 
 # Setup pstack
 
+> Skills this file names: [arena](../arena/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Write the model sheet, `~/.config/t3-pstack/models.md` (`$XDG_CONFIG_HOME/t3-pstack/models.md` when that is set), one per machine. It sets pstack's T3 provider and model per role, and every pstack skill reads it before it dispatches.
 
 ## Steps

@@ -4,6 +4,9 @@
 // themselves live in the text, as substitutions, so nothing here stamps a
 // runtime preamble.
 
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { code } from "./plugin.mjs";
 
 // Split a Markdown file into its YAML frontmatter and the text after it.
@@ -41,6 +44,54 @@ export function portFrontmatter(file, text) {
     kept.push(line.startsWith("name:") ? `name: ${name}` : line);
   }
   return kept.join("\n") + body;
+}
+
+// Skills that only a slash command loads: the Skill tool refuses each one. A
+// skill that tells the model to run another gets a stamped line under its H1
+// that links each such skill's SKILL.md, so the model reads the file instead
+// of calling the refused tool or writing the steps from memory. Session logs
+// showed /teach skipping how and why without it. poteto-mode names its leaves
+// by path already, and poteto-help lists commands for the user to type.
+const NAMED_SKILLS_MARK = "> Skills this file names:";
+const UNLINKED = new Set([ROUTED_SKILL, "poteto-help"]);
+
+// The manual-only skills under a skills directory, by directory name.
+export function manualOnlySkills(skillsDir) {
+  const names = new Set();
+  for (const name of readdirSync(skillsDir)) {
+    const file = join(skillsDir, name, "SKILL.md");
+    if (!existsSync(file)) continue;
+    if (parseFrontmatter(readFileSync(file, "utf8")).data?.["disable-model-invocation"] === true) names.add(name);
+  }
+  return names;
+}
+
+// Each manual-only skill a skill body names as `name`, `/name`, **name**, or
+// "the **x** principle skill", other than itself, in name order.
+export function namedSkills(body, self, manualOnly) {
+  const found = new Set();
+  for (const m of body.matchAll(/\*\*([a-z0-9-]+)\*\*|`\/?([a-z0-9-]+)`/g)) found.add(m[1] ?? m[2]);
+  for (const m of body.matchAll(/\*\*([a-z0-9-]+)\*\* principle skill\b/g)) {
+    found.add(m[1].startsWith("principle-") ? m[1] : `principle-${m[1]}`);
+  }
+  return [...found].filter((n) => n !== self && manualOnly.has(n)).sort();
+}
+
+export function stampNamedSkills(file, text, manualOnly) {
+  const self = file.match(/^plugins\/pstack\/skills\/([^/]+)\/SKILL\.md$/)?.[1];
+  if (!self || UNLINKED.has(self) || !manualOnly) return text;
+  const { body } = parseFrontmatter(text);
+  const head = text.slice(0, text.length - body.length);
+  const lines = body.split("\n");
+  const h1 = lines.findIndex((l) => l.startsWith("# "));
+  if (h1 === -1) return text;
+  if (lines[h1 + 1] === "" && lines[h1 + 2]?.startsWith(NAMED_SKILLS_MARK)) lines.splice(h1 + 1, 2);
+  const named = namedSkills(lines.join("\n"), self, manualOnly);
+  if (named.length) {
+    const links = named.map((n) => `[${n}](../${n}/SKILL.md)`).join(", ");
+    lines.splice(h1 + 1, 0, "", `${NAMED_SKILLS_MARK} ${links}. The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.`);
+  }
+  return head + lines.join("\n");
 }
 
 // Locators find a stamped span of a file and return its [start, end) line
@@ -146,6 +197,6 @@ export function applyRegions(file, text, models, { strict = false } = {}) {
   return lines.join("\n");
 }
 
-export function deriveT3(file, text, models) {
-  return applyRegions(file, portFrontmatter(file, text), models);
+export function deriveT3(file, text, models, manualOnly) {
+  return stampNamedSkills(file, applyRegions(file, portFrontmatter(file, text), models), manualOnly);
 }

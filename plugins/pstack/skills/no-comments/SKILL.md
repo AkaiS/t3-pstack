@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # No comments
 
+> Skills this file names: [architect](../architect/SKILL.md), [principle-fix-root-causes](../principle-fix-root-causes/SKILL.md), [principle-redesign-from-first-principles](../principle-redesign-from-first-principles/SKILL.md), [why](../why/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Spawn Comment Sicko. Act on accepted findings.
 
 Defer to Comment Sicko's fresh perspective.

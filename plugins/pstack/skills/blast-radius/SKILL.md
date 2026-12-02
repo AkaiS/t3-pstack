@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Blast radius
 
+> Skills this file names: [arena](../arena/SKILL.md), [how](../how/SKILL.md), [unslop](../unslop/SKILL.md), [why](../why/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Find what a change breaks somewhere else, before it ships. Use for "blast radius of X", "what could this break", or reviewing a small diff you don't trust yet.
 
 Companion to `how` and `why`. `how` tells you what the code does. `why` tells you why it's shaped that way. Blast radius tells you what it breaks somewhere else.

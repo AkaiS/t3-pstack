@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Arena
 
+> Skills this file names: [principle-prove-it-works](../principle-prove-it-works/SKILL.md), [principle-redesign-from-first-principles](../principle-redesign-from-first-principles/SKILL.md), [principle-separate-before-serializing-shared-state](../principle-separate-before-serializing-shared-state/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Open a todolist with one entry per phase (Frame, Fan out, Cross-judge, Pick, Graft, Verify) before launching anything.
 
 ## Phase A: Frame

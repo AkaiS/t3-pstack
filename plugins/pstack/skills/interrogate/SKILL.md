@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Interrogate
 
+> Skills this file names: [arena](../arena/SKILL.md), [in-your-own-words](../in-your-own-words/SKILL.md). The Skill tool refuses them. To run one, read its SKILL.md at that link and follow it. Never write its steps from memory.
+
 Adversaries try to break a change or a design. A finding survives only when a run proves it. Report the findings. Do not apply fixes.
 
 ## Frame
